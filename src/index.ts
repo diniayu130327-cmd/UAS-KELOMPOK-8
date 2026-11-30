@@ -1,15 +1,16 @@
-// Program Kasir Terpadu Kolam Renang
-// Seluruh modul digabung dalam satu file.
+// BAGIAN 1 ( Anggota 1, branch feat/inventaris): Fondasi + Inventaris
+// Isi: tipe data, fungsi bantu, input pengguna dan validasi, data awal,
+// penyimpanan, serta CRUD dan Search inventaris.
 
 const fs = require("fs");
 const path = require("path");
 const readline = require("readline");
 
 // ===== TIPE DATA =====
-type TipeItem = "tiket" | "sewa" | "kantin";
-type StatusSewa = "disewa" | "dikembalikan" | "rusak";
+export type TipeItem = "tiket" | "sewa" | "kantin";
+export type StatusSewa = "disewa" | "dikembalikan" | "rusak";
 
-interface Item {
+export interface Item {
   id: string;
   nama: string;
   kategori: string;
@@ -21,7 +22,7 @@ interface Item {
   deposit?: number;         // khusus sewa
 }
 
-interface ItemKeranjang {
+export interface ItemKeranjang {
   idItem: string;
   nama: string;
   tipe: TipeItem;
@@ -31,13 +32,13 @@ interface ItemKeranjang {
   jumlah: number;
 }
 
-interface Member {
+export interface Member {
   id: string;
   nama: string;
   poin: number;
 }
 
-interface Transaksi {
+export interface Transaksi {
   id: string;
   tanggal: string;
   pembeli: string;
@@ -52,7 +53,7 @@ interface Transaksi {
   idMember?: string;
 }
 
-interface Sewa {
+export interface Sewa {
   id: string;
   idTransaksi: string;
   pembeli: string;
@@ -66,7 +67,7 @@ interface Sewa {
   tanggalKembali?: string;
 }
 
-interface Database {
+export interface Database {
   tanggalKuota: string;
   items: Item[];
   members: Member[];
@@ -75,18 +76,18 @@ interface Database {
 }
 
 // ===== FUNGSI BANTU =====
-function formatRupiah(angka: number): string {
+export function formatRupiah(angka: number): string {
   return "Rp" + angka.toLocaleString("id-ID");
 }
 
 // Tanggal lokal dalam format YYYY-MM-DD.
-function tanggalLokal(waktu: Date = new Date()): string {
+export function tanggalLokal(waktu: Date = new Date()): string {
   const bulan = String(waktu.getMonth() + 1).padStart(2, "0");
   const hari = String(waktu.getDate()).padStart(2, "0");
   return `${waktu.getFullYear()}-${bulan}-${hari}`;
 }
 
-function akhirPekan(waktu: Date = new Date()): boolean {
+export function akhirPekan(waktu: Date = new Date()): boolean {
   return waktu.getDay() === 0 || waktu.getDay() === 6;
 }
 
@@ -94,10 +95,10 @@ function akhirPekan(waktu: Date = new Date()): boolean {
 const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
 const barisMasuk = rl[Symbol.asyncIterator]();
 
-class InputBerakhir extends Error {}
+export class InputBerakhir extends Error {}
 
 // Menerima satu baris input dari pengguna.
-async function tanya(pesan: string): Promise<string> {
+export async function tanya(pesan: string): Promise<string> {
   rl.setPrompt(pesan);
   rl.prompt();
   const hasil = await barisMasuk.next();
@@ -106,7 +107,7 @@ async function tanya(pesan: string): Promise<string> {
 }
 
 // Mengulang pertanyaan sampai teks tidak kosong.
-async function tanyaTeks(pesan: string): Promise<string> {
+export async function tanyaTeks(pesan: string): Promise<string> {
   let teks = await tanya(pesan);
   while (teks === "") {
     console.log("Input tidak boleh kosong.");
@@ -116,7 +117,7 @@ async function tanyaTeks(pesan: string): Promise<string> {
 }
 
 // Mengulang pertanyaan sampai input berupa bilangan bulat dalam rentang.
-async function tanyaAngka(pesan: string, min: number, maks: number): Promise<number> {
+export async function tanyaAngka(pesan: string, min: number, maks: number): Promise<number> {
   let angka = 0;
   let valid = false;
 
@@ -130,7 +131,7 @@ async function tanyaAngka(pesan: string, min: number, maks: number): Promise<num
   return angka;
 }
 
-async function tanyaYaTidak(pesan: string): Promise<boolean> {
+export async function tanyaYaTidak(pesan: string): Promise<boolean> {
   while (true) {
     const jawab = (await tanya(`${pesan} (y/n): `)).toLowerCase();
     if (jawab === "y") return true;
@@ -139,7 +140,7 @@ async function tanyaYaTidak(pesan: string): Promise<boolean> {
   }
 }
 
-function tutupInput(): void {
+export function tutupInput(): void {
   rl.close();
 }
 
@@ -178,7 +179,7 @@ function buatDataAwal(tanggal: string): Database {
 // ===== PENYIMPANAN DATA =====
 const LOKASI = path.join(process.cwd(), "data", "db.json");
 
-function muatData(): Database {
+export function muatData(): Database {
   const hariIni = tanggalLokal();
   if (!fs.existsSync(LOKASI)) return buatDataAwal(hariIni);
 
@@ -195,7 +196,7 @@ function muatData(): Database {
   return db;
 }
 
-function simpanData(db: Database): void {
+export function simpanData(db: Database): void {
   fs.mkdirSync(path.dirname(LOKASI), { recursive: true });
   fs.writeFileSync(LOKASI, JSON.stringify(db, null, 2));
 }
@@ -203,12 +204,12 @@ function simpanData(db: Database): void {
 // ===== INVENTARIS (Read, Search, Create, Update, Delete) =====
 const DAFTAR_TIPE: TipeItem[] = ["tiket", "sewa", "kantin"];
 
-function cariItem(db: Database, id: string): Item | undefined {
+export function cariItem(db: Database, id: string): Item | undefined {
   return db.items.find(item => item.id === id.toUpperCase());
 }
 
 // Harga tiket mengikuti hari biasa atau akhir pekan.
-function hargaBerlaku(item: Item): number {
+export function hargaBerlaku(item: Item): number {
   return item.tipe === "tiket" && akhirPekan() ? item.hargaAkhirPekan ?? item.harga : item.harga;
 }
 
@@ -218,7 +219,7 @@ function cetakBaris(item: Item): void {
 }
 
 // READ: seluruh item dikelompokkan per tipe.
-function tampilkanItem(db: Database): void {
+export function tampilkanItem(db: Database): void {
   console.log(`\n=== DAFTAR ITEM (${akhirPekan() ? "Akhir Pekan" : "Hari Biasa"}) ===`);
   DAFTAR_TIPE.forEach(tipe => {
     console.log(`\n[${tipe.toUpperCase()}]`);
@@ -229,7 +230,7 @@ function tampilkanItem(db: Database): void {
 }
 
 // READ: detail berdasarkan ID.
-async function detailItem(db: Database): Promise<void> {
+export async function detailItem(db: Database): Promise<void> {
   const item = cariItem(db, await tanyaTeks("ID item: "));
   if (!item) {
     console.log("Item tidak ditemukan.");
@@ -246,7 +247,7 @@ async function detailItem(db: Database): Promise<void> {
 }
 
 // SEARCH: kata kunci nama + filter tipe.
-async function pencarian(db: Database): Promise<void> {
+export async function pencarian(db: Database): Promise<void> {
   const kunci = (await tanyaTeks("Kata kunci nama: ")).toLowerCase();
   console.log("Filter tipe: 0. Semua  1. Tiket  2. Sewa  3. Kantin");
   const pilih = await tanyaAngka("Pilih filter: ", 0, 3);
@@ -358,7 +359,7 @@ async function hapusItem(db: Database, keranjang: ItemKeranjang[]): Promise<void
   }
 }
 
-async function menuInventaris(db: Database, keranjang: ItemKeranjang[]): Promise<void> {
+export async function menuInventaris(db: Database, keranjang: ItemKeranjang[]): Promise<void> {
   let kembali = false;
   while (!kembali) {
     console.log("\n--- Kelola Inventaris ---\n1. Tambah  2. Ubah  3. Hapus  0. Kembali");
@@ -371,385 +372,3 @@ async function menuInventaris(db: Database, keranjang: ItemKeranjang[]): Promise
     }
   }
 }
-
-// ===== KERANJANG =====
-async function tambahKeKeranjang(db: Database, keranjang: ItemKeranjang[]): Promise<void> {
-  tampilkanItem(db);
-  let lanjut = true;
-
-  // Pembeli bisa menambah banyak item sekaligus.
-  while (lanjut) {
-    const id = (await tanya("\nID item (Enter untuk selesai): ")).toUpperCase();
-    if (id === "") {
-      lanjut = false;
-      continue;
-    }
-
-    const item = cariItem(db, id);
-    if (!item) {
-      console.log("Item tidak ditemukan.");
-      continue;
-    }
-
-    const ada = keranjang.find(k => k.idItem === item.id);
-    const sisa = item.stok - (ada ? ada.jumlah : 0);
-    if (sisa <= 0) {
-      console.log("Stok habis.");
-      continue;
-    }
-
-    const jumlah = await tanyaAngka(`Jumlah ${item.nama} (1-${sisa}): `, 1, sisa);
-    if (ada) {
-      ada.jumlah += jumlah;
-    } else {
-      keranjang.push({
-        idItem: item.id,
-        nama: item.nama,
-        tipe: item.tipe,
-        kategori: item.kategori,
-        harga: hargaBerlaku(item),
-        deposit: item.deposit ?? 0,
-        jumlah
-      });
-    }
-    console.log(`${jumlah} x ${item.nama} masuk keranjang.`);
-  }
-}
-
-function tampilkanKeranjang(keranjang: ItemKeranjang[]): boolean {
-  if (keranjang.length === 0) {
-    console.log("\nKeranjang masih kosong.");
-    return false;
-  }
-  console.log("\n=== KERANJANG ===");
-  for (let i = 0; i < keranjang.length; i++) {
-    const k = keranjang[i]!;
-    console.log(`${i + 1}. [${k.idItem}] ${k.nama} ${k.jumlah} x ${formatRupiah(k.harga)} = ${formatRupiah(k.jumlah * k.harga)}`);
-  }
-  return true;
-}
-
-async function menuKeranjang(db: Database, keranjang: ItemKeranjang[]): Promise<void> {
-  if (!tampilkanKeranjang(keranjang)) return;
-
-  console.log("\n1. Ubah jumlah  2. Hapus item  0. Kembali");
-  const pilihan = await tanya("Pilih: ");
-  if (pilihan === "0") return;
-  if (pilihan !== "1" && pilihan !== "2") {
-    console.log("Pilihan tidak valid.");
-    return;
-  }
-
-  const id = (await tanyaTeks("ID item: ")).toUpperCase();
-  const indeks = keranjang.findIndex(k => k.idItem === id);
-  if (indeks === -1) {
-    console.log("Item tidak ada di keranjang.");
-    return;
-  }
-
-  if (pilihan === "1") {
-    const stok = cariItem(db, id)?.stok ?? 0;
-    keranjang[indeks]!.jumlah = await tanyaAngka(`Jumlah baru (1-${stok}): `, 1, stok);
-    console.log("Jumlah diubah.");
-  } else {
-    keranjang.splice(indeks, 1);
-    console.log("Item dihapus dari keranjang.");
-  }
-}
-
-// ===== TRANSAKSI (Checkout) =====
-const LAMA_SEWA_JAM = 3;
-
-function hitungSubtotal(keranjang: ItemKeranjang[]): number {
-  let subtotal = 0;
-  for (const k of keranjang) subtotal += k.harga * k.jumlah;
-  return subtotal;
-}
-
-function hitungDeposit(keranjang: ItemKeranjang[]): number {
-  let deposit = 0;
-  for (const k of keranjang) deposit += k.deposit * k.jumlah;
-  return deposit;
-}
-
-function jumlahTiket(keranjang: ItemKeranjang[], kategori?: string): number {
-  return keranjang
-    .filter(k => k.tipe === "tiket" && (!kategori || k.kategori === kategori))
-    .reduce((total, k) => total + k.jumlah, 0);
-}
-
-// Hanya diskon terbesar yang berlaku.
-function tentukanPromo(keranjang: ItemKeranjang[], member: boolean): { nama: string; persen: number } {
-  if (jumlahTiket(keranjang) >= 10) return { nama: "Rombongan", persen: 15 };
-  if (jumlahTiket(keranjang, "Dewasa") >= 2 && jumlahTiket(keranjang, "Anak") >= 2) {
-    return { nama: "Paket Keluarga", persen: 12 };
-  }
-  if (member) return { nama: "Member", persen: 10 };
-  return { nama: "Tanpa promo", persen: 0 };
-}
-
-function hitungDiskon(subtotal: number, persen: number): number {
-  let diskon = subtotal;
-  diskon *= persen;
-  diskon /= 100;
-  return Math.round(diskon);
-}
-
-// 1 poin setiap Rp10.000 belanja.
-function hitungPoin(belanja: number): number {
-  return (belanja - (belanja % 10000)) / 10000;
-}
-
-async function pilihMember(db: Database): Promise<Member | undefined> {
-  while (true) {
-    const id = (await tanya("ID member (Enter jika bukan, 'baru' untuk daftar): ")).toUpperCase();
-    if (id === "") return undefined;
-
-    if (id === "BARU") {
-      const nomor = db.members.length + 1;
-      const member: Member = { id: "M" + String(nomor).padStart(3, "0"), nama: await tanyaTeks("Nama member: "), poin: 0 };
-      db.members.push(member);
-      simpanData(db);
-      console.log(`Terdaftar dengan ID ${member.id}.`);
-      return member;
-    }
-
-    const member = db.members.find(m => m.id === id);
-    if (member) return member;
-    console.log("Member tidak ditemukan.");
-  }
-}
-
-function cetakStruk(t: Transaksi): void {
-  console.log("\n========== STRUK PEMBAYARAN ==========");
-  console.log(`No      : ${t.id}`);
-  console.log(`Waktu   : ${new Date().toLocaleString("id-ID")}`);
-  console.log(`Pembeli : ${t.pembeli}${t.idMember ? ` (${t.idMember})` : ""}`);
-  console.log("--------------------------------------");
-  for (const k of t.items) {
-    console.log(`${k.nama} ${k.jumlah} x ${formatRupiah(k.harga)} = ${formatRupiah(k.jumlah * k.harga)}`);
-  }
-  console.log("--------------------------------------");
-  console.log(`Subtotal  : ${formatRupiah(t.subtotal)}`);
-  console.log(`Diskon    : -${formatRupiah(t.diskon)} (${t.namaPromo})`);
-  console.log(`Deposit   : ${formatRupiah(t.deposit)}`);
-  console.log(`TOTAL     : ${formatRupiah(t.total)}`);
-  console.log(`Bayar     : ${formatRupiah(t.uangBayar)}`);
-  console.log(`Kembalian : ${formatRupiah(t.kembalian)}`);
-  console.log("======================================");
-}
-
-async function checkout(db: Database, keranjang: ItemKeranjang[]): Promise<void> {
-  if (!tampilkanKeranjang(keranjang)) return;
-
-  const pembeli = await tanyaTeks("\nNama pembeli: ");
-  const member = await pilihMember(db);
-  const subtotal = hitungSubtotal(keranjang);
-  const promo = tentukanPromo(keranjang, member !== undefined);
-  const diskon = hitungDiskon(subtotal, promo.persen);
-  const deposit = hitungDeposit(keranjang);
-  const total = subtotal - diskon + deposit;
-
-  console.log(`\nSubtotal : ${formatRupiah(subtotal)}`);
-  console.log(`Diskon   : -${formatRupiah(diskon)} (${promo.nama} ${promo.persen}%)`);
-  console.log(`Deposit  : ${formatRupiah(deposit)}`);
-  console.log(`TOTAL    : ${formatRupiah(total)}`);
-
-  if (!(await tanyaYaTidak("Lanjut bayar?"))) return;
-
-  let uangBayar = await tanyaAngka("Uang bayar (0 untuk batal): ", 0, 100000000);
-  while (uangBayar !== 0 && uangBayar < total) {
-    console.log(`Uang kurang ${formatRupiah(total - uangBayar)}.`);
-    uangBayar = await tanyaAngka("Uang bayar (0 untuk batal): ", 0, 100000000);
-  }
-  if (uangBayar === 0) {
-    console.log("Pembayaran dibatalkan. Keranjang tetap tersimpan.");
-    return;
-  }
-
-  const sekarang = new Date();
-  const transaksi: Transaksi = {
-    id: "TRX" + String(db.transaksi.length + 1).padStart(4, "0"),
-    tanggal: tanggalLokal(sekarang),
-    pembeli,
-    items: keranjang.map(k => ({ ...k })),
-    subtotal,
-    namaPromo: promo.nama,
-    diskon,
-    deposit,
-    total,
-    uangBayar,
-    kembalian: uangBayar - total,
-    idMember: member?.id
-  };
-
-  // Kurangi stok dan catat barang yang disewa.
-  const batas = new Date(sekarang.getTime() + LAMA_SEWA_JAM * 3600000);
-  for (const k of keranjang) {
-    const item = cariItem(db, k.idItem);
-    if (item) item.stok -= k.jumlah;
-
-    if (k.tipe === "sewa") {
-      db.sewa.push({
-        id: "SW" + String(db.sewa.length + 1).padStart(4, "0"),
-        idTransaksi: transaksi.id,
-        pembeli,
-        idItem: k.idItem,
-        nama: k.nama,
-        jumlah: k.jumlah,
-        deposit: k.deposit * k.jumlah,
-        batasKembali: batas.toISOString(),
-        status: "disewa",
-        denda: 0
-      });
-    }
-  }
-
-  if (member) member.poin += hitungPoin(subtotal - diskon);
-  db.transaksi.push(transaksi);
-  keranjang.length = 0;
-  simpanData(db);
-
-  cetakStruk(transaksi);
-  if (member) console.log(`Total poin ${member.nama}: ${member.poin}`);
-  if (deposit > 0) console.log(`Kembalikan barang sewa sebelum ${batas.toLocaleString("id-ID")}.`);
-}
-
-// ===== PENGEMBALIAN SEWA =====
-const DENDA_PER_JAM = 5000;
-
-// Denda tidak melebihi deposit.
-function hitungDenda(batas: Date, kembali: Date, depositPerUnit: number, rusak: number, deposit: number): number {
-  const jamTerlambat = Math.max(0, Math.ceil((kembali.getTime() - batas.getTime()) / 3600000));
-  return Math.min(deposit, jamTerlambat * DENDA_PER_JAM + rusak * depositPerUnit);
-}
-
-function statusWaktu(batas: Date, deposit: number): string {
-  const sekarang = new Date();
-  if (sekarang > batas) {
-    const jam = Math.ceil((sekarang.getTime() - batas.getTime()) / 3600000);
-    if (jam > 1) {
-      if (jam * DENDA_PER_JAM >= deposit) {
-        return "TERLAMBAT, deposit habis";
-      }
-      return `TERLAMBAT ${jam} jam`;
-    }
-    return "TERLAMBAT 1 jam";
-  }
-  return "dalam batas waktu";
-}
-
-async function pengembalian(db: Database): Promise<void> {
-  const aktif = db.sewa.filter(s => s.status === "disewa");
-  if (aktif.length === 0) {
-    console.log("\nTidak ada barang yang sedang disewa.");
-    return;
-  }
-
-  console.log("\n=== SEDANG DISEWA ===");
-  for (const s of aktif) {
-    const status = statusWaktu(new Date(s.batasKembali), s.deposit);
-    console.log(`${s.id}  ${s.pembeli} - ${s.nama} x${s.jumlah} (${status})`);
-  }
-
-  const id = (await tanyaTeks("ID sewa yang dikembalikan: ")).toUpperCase();
-  const sewa = aktif.find(s => s.id === id);
-  if (!sewa) {
-    console.log("ID sewa tidak ditemukan.");
-    return;
-  }
-
-  const rusak = await tanyaAngka(`Jumlah rusak/hilang (0-${sewa.jumlah}): `, 0, sewa.jumlah);
-  const sekarang = new Date();
-  const denda = hitungDenda(new Date(sewa.batasKembali), sekarang, sewa.deposit / sewa.jumlah, rusak, sewa.deposit);
-
-  console.log(`Denda            : ${formatRupiah(denda)}`);
-  console.log(`Deposit kembali  : ${formatRupiah(sewa.deposit - denda)}`);
-  if (!(await tanyaYaTidak("Proses pengembalian?"))) return;
-
-  sewa.status = rusak > 0 ? "rusak" : "dikembalikan";
-  sewa.denda = denda;
-  sewa.tanggalKembali = tanggalLokal(sekarang);
-
-  const item = cariItem(db, sewa.idItem);
-  if (item) item.stok += sewa.jumlah - rusak;
-
-  simpanData(db);
-  console.log("Pengembalian berhasil.");
-}
-
-// ===== LAPORAN REKAP HARIAN =====
-function rekapHarian(db: Database): void {
-  const hariIni = tanggalLokal();
-  const transaksi = db.transaksi.filter(t => t.tanggal === hariIni);
-
-  let penjualan = 0;
-  transaksi.forEach(t => { penjualan += t.subtotal - t.diskon; });
-
-  let denda = 0;
-  for (const s of db.sewa) {
-    if (s.tanggalKembali === hariIni) denda += s.denda;
-  }
-
-  const depositDitahan = db.sewa
-    .filter(s => s.status === "disewa")
-    .reduce((total, s) => total + s.deposit, 0);
-
-  console.log(`\n=== REKAP HARIAN ${hariIni} ===`);
-  console.log(`Jumlah transaksi : ${transaksi.length}`);
-  console.log(`Penjualan        : ${formatRupiah(penjualan)}`);
-  console.log(`Denda            : ${formatRupiah(denda)}`);
-  console.log(`Total omzet      : ${formatRupiah(penjualan + denda)}`);
-  console.log(`Deposit ditahan  : ${formatRupiah(depositDitahan)} (bukan omzet)`);
-  console.log("\nSisa stok:");
-  for (const item of db.items) console.log(`- ${item.nama.padEnd(20)} ${item.stok}`);
-}
-
-// ===== PROGRAM UTAMA =====
-async function main(): Promise<void> {
-  const db = muatData();
-  const keranjang: ItemKeranjang[] = [];
-  let berjalan = true;
-
-  while (berjalan) {
-    console.log("\n=== KASIR KOLAM RENANG ===");
-    console.log("1. Daftar item");
-    console.log("2. Detail item");
-    console.log("3. Cari item");
-    console.log("4. Tambah ke keranjang");
-    console.log("5. Kelola keranjang");
-    console.log("6. Checkout");
-    console.log("7. Pengembalian sewa");
-    console.log("8. Kelola inventaris");
-    console.log("9. Rekap harian");
-    console.log("0. Keluar");
-
-    switch (await tanya("Pilih menu (0-9): ")) {
-      case "1": tampilkanItem(db); break;
-      case "2": await detailItem(db); break;
-      case "3": await pencarian(db); break;
-      case "4": await tambahKeKeranjang(db, keranjang); break;
-      case "5": await menuKeranjang(db, keranjang); break;
-      case "6": await checkout(db, keranjang); break;
-      case "7": await pengembalian(db); break;
-      case "8": await menuInventaris(db, keranjang); break;
-      case "9": rekapHarian(db); break;
-      case "0":
-        if (keranjang.length === 0 || await tanyaYaTidak("Keranjang belum dibayar. Yakin keluar?")) {
-          berjalan = false;
-        }
-        break;
-      default:
-        console.log("Pilihan menu tidak valid.");
-    }
-  }
-
-  simpanData(db);
-  console.log("\nData tersimpan. Terima kasih.");
-}
-
-main()
-  .catch((error: unknown) => {
-    if (!(error instanceof InputBerakhir)) console.error("Terjadi kesalahan:", error);
-  })
-  .finally(tutupInput);
