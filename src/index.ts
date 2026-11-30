@@ -1,4 +1,4 @@
-// BAGIAN 1 ( Anggota 1, branch feat/inventaris): Fondasi + Inventaris
+// BAGIAN 1 ( amelia dini kusuma ayu, branch feat/inventaris): Fondasi + Inventaris
 // Isi: tipe data, fungsi bantu, input pengguna dan validasi, data awal,
 // penyimpanan, serta CRUD dan Search inventaris.
 
