@@ -1,30 +1,11 @@
-=== PENGUMPULAN PROGRESS 1 — UAS PEMROGRAMAN DASAR ===
-Kelas / Kelompok   : T1F / Kelompok-[8]
-Judul / Tema       : KASIR KANTIN KOLAM RENANG
-Link Repo Public   : https://github.com/diniayu130327-cmd/UAS-KELOMPOK-8
+# Proyek Kelompok
 
-Daftar Anggota & Akun GitHub:
-1. Amelia Dini Kusuma Ayu - 263140707111027 (@diniayu130327-cmd)
-2. Anugerah Abiyatar Saputra- 263140707111029  (@Abiyatar )
-3. Zafira ata hayakana - 	263140707111041 (@atazafira8)  
+Repositori ini berisi proyek kelompok yang dikerjakan secara kolaboratif menggunakan GitHub (branch dan Pull Request). Berikut adalah daftar anggota tim beserta kontribusi masing-masing.
 
-KASIR KANTIN KOLAM RENANG
+## Anggota Tim & Pembagian Tugas
 
-Identitas Kelompok 
-Mata Kuliah: Pemograman Dasar Kelas: T1-F Kelompok: 8 Program Studi: Teknologi Informasi Universitas: Universitas Brawijaya
-
-Daftar Anggota Kelompok : 
-Amelia Dini Kusuma Ayu NIM : 263140707111027 GITHUB :	@diniayu130327-cmd
-Anugerah Abiyatar Saputra NIM :	263140707111029 GITHUB : @Abiyatar 
-Zafira ata hayakana NIM :	263140707111041 GITHUB : @atazafira8
-
-Pembagian tugas anggota: 
-Amelia Dini Kusuma Ayu : Setup repository dan struktur folder, struktur data dan variabel, menu utama, fitur Create dan validasi input, Laporan Bab I (1.1–1.5)
-Anugerah Abiyatar Saputra : Fitur Read, fitur Update, flowchart Bab II, (2.1–2.2)
-Zafira ata hayakana : Fitur Delete, fitur Search, integrasi operator dan hitung total/diskon, README, Laporan Bab III (3.1 dan 3.3)
-
-Deskripsi Project: Program yang dibuat adalah Program Kasir Kantin, Program digunakan untuk membantu proses transaksi pembelian makanan dan minuman di kantin. 
-Pengguna memilih makanan, memilih minuman, memasukkan jumlah pembelian, memilih kategori pelanggan, dan memilih metode pembayaran.Setelah semua data dimasukkan
-program menghitung subtotal, diskon, biaya administrasi, dan total pembayaran, Program juga menerapkan konsep if, switch, operator, dan nested if untuk menentukan hasil berdasarkan kondisi tertentu.
-Pengguna Sistem Kasir, untuk melakukan transaksi pembelian.,Pelanggan, sebagai pihak yang melakukan pembelian makanan dan minuman.
-
+| Nama & NIM | Akun GitHub | Fitur / Bagian Kode yang Dikerjakan | Tautan Pull Request Utama |
+|------------|-------------|--------------------------------------|---------------------------|
+| Amelia Dini Kusuma Ayu<br>NIM: 263140707111027 | [@diniayu130327-cmd](https://github.com/diniayu130327-cmd) | Setup repository dan struktur folder, struktur data dan variabel, menu utama, fitur Create dan validasi input, Laporan Bab I (1.1–1.5) | Belum ada |
+| Anugerah Abiyatar Saputra<br>NIM: 263140707111029 | [@Abiyatar](https://github.com/Abiyatar) | Fitur Read, fitur Update, flowchart Bab II (2.1–2.2) | Belum ada |
+| Zafira ata hayakana<br>NIM: 263140707111041 | [@atazafira8](https://github.com/atazafira8) | Fitur Delete, fitur Search, integrasi operator dan hitung total/diskon, README, Laporan Bab III (3.1 dan 3.3) | <https://github.com/diniayu130327-cmd/UAS-KELOMPOK-8/pull/7> |
