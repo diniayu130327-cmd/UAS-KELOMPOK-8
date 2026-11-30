@@ -1,4 +1,4 @@
-// BAGIAN 2 (Anggota 2, branch feat/transaksi-member): Keranjang, Member, Transaksi
+// BAGIAN 2 (Anugerah Abiyatar Saputra, branch feat/transaksi-member): Keranjang, Member, Transaksi
 // Isi: keranjang belanja, perhitungan (subtotal, deposit, promo, diskon, poin),
 // CREATE member baru (progress 3), struk, dan checkout.
 
