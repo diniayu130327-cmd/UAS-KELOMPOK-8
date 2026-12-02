@@ -753,3 +753,90 @@ main()
     if (!(error instanceof InputBerakhir)) console.error("Terjadi kesalahan:", error);
   })
   .finally(tutupInput);
+// BAGIAN 1 - VALIDASI READ (Anggota 1, branch: feat/validasi-read)
+// Isi: tipe data minimal untuk fitur read dan fungsi validasi input.
+// Semua fungsi validasi bersifat murni (tanpa input/output), jadi mudah diuji.
+// File ini tidak mengimpor file lain.
+
+// ===== TIPE DATA (sama bentuknya dengan Item dan Database di index.ts) =====
+export type TipeItem = "tiket" | "sewa" | "kantin";
+export const DAFTAR_TIPE: TipeItem[] = ["tiket", "sewa", "kantin"];
+
+export interface ItemBaca {
+  id: string;
+  nama: string;
+  kategori: string;
+  tipe: TipeItem;
+  harga: number;
+  stok: number;
+  hargaAkhirPekan?: number; // khusus tiket
+  kuota?: number;           // khusus tiket
+  deposit?: number;         // khusus sewa
+}
+
+export interface DatabaseBaca {
+  items: ItemBaca[];
+}
+
+// Fungsi input dari index.ts dikirim lewat parameter supaya tidak ada import melingkar.
+export type FungsiTanya = (pesan: string) => Promise<string>;
+export type FungsiTanyaAngka = (pesan: string, min: number, maks: number) => Promise<number>;
+
+// ===== HASIL VALIDASI =====
+export type HasilValidasi<T> =
+  | { valid: true; nilai: T }
+  | { valid: false; pesan: string };
+
+export type FilterTipe = TipeItem | "semua";
+
+// ===== VALIDASI =====
+
+// ID item: 1 huruf diikuti 2-3 angka (contoh T01, K09). Huruf kecil diubah jadi besar.
+export function validasiIdItem(teks: string): HasilValidasi<string> {
+  const id = teks.trim().toUpperCase();
+  if (id === "") {
+    return { valid: false, pesan: "ID tidak boleh kosong." };
+  }
+  if (!/^[A-Z]\d{2,3}$/.test(id)) {
+    return { valid: false, pesan: "Format ID: 1 huruf diikuti 2-3 angka (contoh T01)." };
+  }
+  return { valid: true, nilai: id };
+}
+
+// Kata kunci pencarian: tidak kosong dan maksimal 50 karakter.
+export function validasiKataKunci(teks: string): HasilValidasi<string> {
+  const kunci = teks.trim();
+  if (kunci === "") {
+    return { valid: false, pesan: "Kata kunci tidak boleh kosong." };
+  }
+  if (kunci.length > 50) {
+    return { valid: false, pesan: "Kata kunci maksimal 50 karakter." };
+  }
+  return { valid: true, nilai: kunci };
+}
+
+// Pilihan filter: 0 = semua, 1 = tiket, 2 = sewa, 3 = kantin.
+export function validasiFilterTipe(pilih: number): HasilValidasi<FilterTipe> {
+  const salah: HasilValidasi<FilterTipe> = {
+    valid: false,
+    pesan: `Pilihan filter harus angka 0 sampai ${DAFTAR_TIPE.length}.`
+  };
+
+  if (!Number.isInteger(pilih) || pilih < 0 || pilih > DAFTAR_TIPE.length) return salah;
+  if (pilih === 0) return { valid: true, nilai: "semua" };
+
+  const tipe = DAFTAR_TIPE[pilih - 1];
+  if (tipe === undefined) return salah;
+  return { valid: true, nilai: tipe };
+}
+
+// Data inventaris harus ada dan tidak kosong sebelum ditampilkan.
+export function validasiDatabase(db: DatabaseBaca | null | undefined): HasilValidasi<DatabaseBaca> {
+  if (!db || !Array.isArray(db.items)) {
+    return { valid: false, pesan: "Data inventaris tidak tersedia." };
+  }
+  if (db.items.length === 0) {
+    return { valid: false, pesan: "Belum ada item di inventaris." };
+  }
+  return { valid: true, nilai: db };
+}
