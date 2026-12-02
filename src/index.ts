@@ -1,9 +1,13 @@
 // Program Kasir Terpadu Kolam Renang
 // Seluruh modul digabung dalam satu file.
 
-const fs = require("fs");
-const path = require("path");
-const readline = require("readline");
+// Modul Node dideklarasikan lokal agar compiler tidak memerlukan paket @types/node.
+declare const require: (namaModul: string) => any;
+declare const process: { stdin: any; stdout: any; cwd: () => string; exit: (kode?: number) => never };
+
+const fs: any = require("fs");
+const path: any = require("path");
+const readline: any = require("readline");
 
 // ===== TIPE DATA =====
 type TipeItem = "tiket" | "sewa" | "kantin";
@@ -580,7 +584,7 @@ async function checkout(db: Database, keranjang: ItemKeranjang[]): Promise<void>
     total,
     uangBayar,
     kembalian: uangBayar - total,
-    idMember: member?.id
+    ...(member ? { idMember: member.id } : {})
   };
 
   // Kurangi stok dan catat barang yang disewa.
