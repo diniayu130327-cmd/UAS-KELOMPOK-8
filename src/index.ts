@@ -753,4 +753,3 @@ main()
     if (!(error instanceof InputBerakhir)) console.error("Terjadi kesalahan:", error);
   })
   .finally(tutupInput);
-
