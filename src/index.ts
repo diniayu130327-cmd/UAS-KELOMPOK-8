@@ -433,7 +433,11 @@ function tampilkanKeranjang(keranjang: ItemKeranjang[]): boolean {
   return true;
 }
 
+<<<<<<< HEAD
 async function menuKeranjang(db: Database, keranjang: ItemKeranjang[]): Promise<void> {
+=======
+export async function menuKeranjang(db: Database, keranjang: ItemKeranjang[]): Promise<void> {
+>>>>>>> main
   if (!tampilkanKeranjang(keranjang)) return;
 
   console.log("\n1. Ubah jumlah  2. Hapus item  0. Kembali");
@@ -504,11 +508,36 @@ function hitungPoin(belanja: number): number {
   return (belanja - (belanja % 10000)) / 10000;
 }
 
+<<<<<<< HEAD
+=======
+// CREATE member baru. ID dibuat otomatis dari nomor terbesar yang ada
+// (M001, M002, ...) sehingga tidak bentrok walaupun jumlah member berubah.
+async function buatMember(db: Database): Promise<Member> {
+  let terbesar = 0;
+  for (const m of db.members) {
+    const nomor = Number(m.id.slice(1));
+    if (!Number.isNaN(nomor) && nomor > terbesar) terbesar = nomor;
+  }
+
+  const member: Member = {
+    id: "M" + String(terbesar + 1).padStart(3, "0"),
+    nama: await tanyaTeks("Nama member: "),
+    poin: 0
+  };
+
+  db.members.push(member);
+  simpanData(db);
+  console.log(`Terdaftar dengan ID ${member.id}.`);
+  return member;
+}
+
+>>>>>>> main
 async function pilihMember(db: Database): Promise<Member | undefined> {
   while (true) {
     const id = (await tanya("ID member (Enter jika bukan, 'baru' untuk daftar): ")).toUpperCase();
     if (id === "") return undefined;
 
+<<<<<<< HEAD
     if (id === "BARU") {
       const nomor = db.members.length + 1;
       const member: Member = { id: "M" + String(nomor).padStart(3, "0"), nama: await tanyaTeks("Nama member: "), poin: 0 };
@@ -517,6 +546,9 @@ async function pilihMember(db: Database): Promise<Member | undefined> {
       console.log(`Terdaftar dengan ID ${member.id}.`);
       return member;
     }
+=======
+    if (id === "BARU") return await buatMember(db);
+>>>>>>> main
 
     const member = db.members.find(m => m.id === id);
     if (member) return member;
@@ -543,7 +575,11 @@ function cetakStruk(t: Transaksi): void {
   console.log("======================================");
 }
 
+<<<<<<< HEAD
 async function checkout(db: Database, keranjang: ItemKeranjang[]): Promise<void> {
+=======
+export async function checkout(db: Database, keranjang: ItemKeranjang[]): Promise<void> {
+>>>>>>> main
   if (!tampilkanKeranjang(keranjang)) return;
 
   const pembeli = await tanyaTeks("\nNama pembeli: ");
@@ -584,7 +620,11 @@ async function checkout(db: Database, keranjang: ItemKeranjang[]): Promise<void>
     total,
     uangBayar,
     kembalian: uangBayar - total,
+<<<<<<< HEAD
     ...(member ? { idMember: member.id } : {})
+=======
+    idMember: member?.id
+>>>>>>> main
   };
 
   // Kurangi stok dan catat barang yang disewa.
@@ -618,6 +658,7 @@ async function checkout(db: Database, keranjang: ItemKeranjang[]): Promise<void>
   if (member) console.log(`Total poin ${member.nama}: ${member.poin}`);
   if (deposit > 0) console.log(`Kembalikan barang sewa sebelum ${batas.toLocaleString("id-ID")}.`);
 }
+<<<<<<< HEAD
 
 // ===== PENGEMBALIAN SEWA =====
 const DENDA_PER_JAM = 5000;
@@ -757,3 +798,5 @@ main()
     if (!(error instanceof InputBerakhir)) console.error("Terjadi kesalahan:", error);
   })
   .finally(tutupInput);
+=======
+>>>>>>> main
