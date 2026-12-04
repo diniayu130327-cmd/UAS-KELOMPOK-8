@@ -6,7 +6,7 @@ const path = require("path");
 const readline = require("readline");
 
 // ===== TIPE DATA =====
-type TipeItem = "tiket" | "sewa" | "kantin";
+export type TipeItem = "tiket" | "sewa" | "kantin";
 type StatusSewa = "disewa" | "dikembalikan" | "rusak";
 
 interface Item {
@@ -201,7 +201,7 @@ function simpanData(db: Database): void {
 }
 
 // ===== INVENTARIS (Read, Search, Create, Update, Delete) =====
-const DAFTAR_TIPE: TipeItem[] = ["tiket", "sewa", "kantin"];
+export const DAFTAR_TIPE: TipeItem[] = ["tiket", "sewa", "kantin"];
 
 function cariItem(db: Database, id: string): Item | undefined {
   return db.items.find(item => item.id === id.toUpperCase());
@@ -306,32 +306,33 @@ function sedangDipakai(db: Database, keranjang: ItemKeranjang[], id: string): bo
 
 // UPDATE: tekan Enter untuk mempertahankan nilai lama.
 async function ubahItem(db: Database, keranjang: ItemKeranjang[]): Promise<void> {
-  const item = cariItem(db, await tanyaTeks("ID item yang diubah: "));
-  if (!item) {
-    console.log("Item tidak ditemukan.");
+  const hasilItem = validasiItemInventaris(db, await tanya("ID item yang diubah: "));
+  if (!hasilItem.valid) {
+    console.log(hasilItem.pesan);
     return;
   }
+  const item = hasilItem.nilai;
   if (sedangDipakai(db, keranjang, item.id)) return;
 
-  const angkaBaru = async (label: string, lama: number, min: number): Promise<number> => {
+  const angkaBaru = async (label: string, lama: number, min: number, maks: number): Promise<number> => {
     while (true) {
       const teks = await tanya(`${label} [${lama}]: `);
-      if (teks === "") return lama;
-      if (/^\d+$/.test(teks) && Number(teks) >= min) return Number(teks);
-      console.log(`Masukkan angka bulat minimal ${min}.`);
+      const hasil = validasiAngkaUpdate(teks, min, maks);
+      if (hasil.valid) return hasil.nilai ?? lama;
+      console.log(hasil.pesan);
     }
   };
 
   item.nama = (await tanya(`Nama [${item.nama}]: `)) || item.nama;
   item.kategori = (await tanya(`Kategori [${item.kategori}]: `)) || item.kategori;
-  item.harga = await angkaBaru("Harga", item.harga, 1);
-  item.stok = await angkaBaru("Stok", item.stok, 0);
+  item.harga = await angkaBaru("Harga", item.harga, 1, 10000000);
+  item.stok = await angkaBaru("Stok", item.stok, 0, 10000);
 
   if (item.tipe === "tiket") {
-    item.hargaAkhirPekan = await angkaBaru("Harga akhir pekan", item.hargaAkhirPekan ?? item.harga, 1);
-    item.kuota = await angkaBaru("Kuota harian", item.kuota ?? item.stok, 0);
+    item.hargaAkhirPekan = await angkaBaru("Harga akhir pekan", item.hargaAkhirPekan ?? item.harga, 1, 10000000);
+    item.kuota = await angkaBaru("Kuota harian", item.kuota ?? item.stok, 0, 10000);
   } else if (item.tipe === "sewa") {
-    item.deposit = await angkaBaru("Deposit", item.deposit ?? 0, 0);
+    item.deposit = await angkaBaru("Deposit", item.deposit ?? 0, 0, 10000000);
   }
 
   simpanData(db);
@@ -340,14 +341,13 @@ async function ubahItem(db: Database, keranjang: ItemKeranjang[]): Promise<void>
 
 // DELETE dengan konfirmasi Y/N.
 async function hapusItem(db: Database, keranjang: ItemKeranjang[]): Promise<void> {
-  const id = (await tanyaTeks("ID item yang dihapus: ")).toUpperCase();
-  const indeks = db.items.findIndex(item => item.id === id);
-
-  if (indeks === -1) {
-    console.log("Item tidak ditemukan.");
+  const hasilItem = validasiItemInventaris(db, await tanya("ID item yang dihapus: "));
+  if (!hasilItem.valid) {
+    console.log(hasilItem.pesan);
     return;
   }
-  if (sedangDipakai(db, keranjang, id)) return;
+  const indeks = db.items.findIndex(item => item.id === hasilItem.nilai.id);
+  if (sedangDipakai(db, keranjang, hasilItem.nilai.id)) return;
 
   if (await tanyaYaTidak(`Yakin menghapus ${db.items[indeks]!.nama}?`)) {
     db.items.splice(indeks, 1);
@@ -580,7 +580,7 @@ async function checkout(db: Database, keranjang: ItemKeranjang[]): Promise<void>
     total,
     uangBayar,
     kembalian: uangBayar - total,
-    idMember: member?.id
+    ...(member ? { idMember: member.id } : {})
   };
 
   // Kurangi stok dan catat barang yang disewa.
@@ -759,9 +759,6 @@ main()
 // File ini tidak mengimpor file lain.
 
 // ===== TIPE DATA (sama bentuknya dengan Item dan Database di index.ts) =====
-export type TipeItem = "tiket" | "sewa" | "kantin";
-export const DAFTAR_TIPE: TipeItem[] = ["tiket", "sewa", "kantin"];
-
 export interface ItemBaca {
   id: string;
   nama: string;
@@ -839,4 +836,37 @@ export function validasiDatabase(db: DatabaseBaca | null | undefined): HasilVali
     return { valid: false, pesan: "Belum ada item di inventaris." };
   }
   return { valid: true, nilai: db };
+}
+
+export function validasiItemInventaris(
+  db: DatabaseBaca | null | undefined,
+  teks: string
+): HasilValidasi<ItemBaca> {
+  const hasilId = validasiIdItem(teks);
+  if (!hasilId.valid) return hasilId;
+
+  if (!db || !Array.isArray(db.items)) {
+    return { valid: false, pesan: "Data inventaris tidak tersedia." };
+  }
+  const item = db.items.find(item => item.id.toUpperCase() === hasilId.nilai);
+  if (!item) return { valid: false, pesan: "Item tidak ditemukan." };
+  return { valid: true, nilai: item };
+}
+
+export function validasiAngkaUpdate(
+  teks: string,
+  min: number,
+  maks: number
+): HasilValidasi<number | undefined> {
+  const input = teks.trim();
+  if (input === "") return { valid: true, nilai: undefined };
+  if (!/^\d+$/.test(input)) {
+    return { valid: false, pesan: "Masukkan angka bulat tanpa titik atau huruf." };
+  }
+
+  const angka = Number(input);
+  if (!Number.isSafeInteger(angka) || angka < min || angka > maks) {
+    return { valid: false, pesan: `Masukkan angka bulat ${min} sampai ${maks}.` };
+  }
+  return { valid: true, nilai: angka };
 }
