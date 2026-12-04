@@ -596,10 +596,6 @@ main()
     if (!(error instanceof InputBerakhir)) console.error("Terjadi kesalahan:", error);
   })
   .finally(tutupInput);
-// BAGIAN 1 - VALIDASI READ (Anggota 1, branch: feat/validasi-read)
-// Isi: tipe data minimal untuk fitur read dan fungsi validasi input.
-// Semua fungsi validasi bersifat murni (tanpa input/output), jadi mudah diuji.
-// File ini tidak mengimpor file lain.
 
 // ===== TIPE DATA (sama bentuknya dengan Item dan Database di index.ts) =====
 export type TipeItem = "tiket" | "sewa" | "kantin";
