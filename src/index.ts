@@ -322,25 +322,37 @@ async function ubahItem(db: Database, keranjang: ItemKeranjang[]): Promise<void>
   }
   if (sedangDipakai(db, keranjang, item.id)) return;
 
-  const angkaBaru = async (label: string, lama: number, min: number): Promise<number> => {
+  const angkaBaru = async (
+    label: string,
+    lama: number,
+    min: number,
+    maks: number
+  ): Promise<number> => {
     while (true) {
       const teks = await tanya(`${label} [${lama}]: `);
       if (teks === "") return lama;
-      if (/^\d+$/.test(teks) && Number(teks) >= min) return Number(teks);
-      console.log(`Masukkan angka bulat minimal ${min}.`);
+      if (/^\d+$/.test(teks) && Number(teks) >= min && Number(teks) <= maks) {
+        return Number(teks);
+      }
+      console.log(`Masukkan angka bulat ${min} sampai ${maks}.`);
     }
   };
 
   item.nama = (await tanya(`Nama [${item.nama}]: `)) || item.nama;
   item.kategori = (await tanya(`Kategori [${item.kategori}]: `)) || item.kategori;
-  item.harga = await angkaBaru("Harga", item.harga, 1);
-  item.stok = await angkaBaru("Stok", item.stok, 0);
+  item.harga = await angkaBaru("Harga", item.harga, 1, 10000000);
+  item.stok = await angkaBaru("Stok", item.stok, 0, 10000);
 
   if (item.tipe === "tiket") {
-    item.hargaAkhirPekan = await angkaBaru("Harga akhir pekan", item.hargaAkhirPekan ?? item.harga, 1);
-    item.kuota = await angkaBaru("Kuota harian", item.kuota ?? item.stok, 0);
+    item.hargaAkhirPekan = await angkaBaru(
+      "Harga akhir pekan",
+      item.hargaAkhirPekan ?? item.harga,
+      1,
+      10000000
+    );
+    item.kuota = await angkaBaru("Kuota harian", item.kuota ?? item.stok, 0, 10000);
   } else if (item.tipe === "sewa") {
-    item.deposit = await angkaBaru("Deposit", item.deposit ?? 0, 0);
+    item.deposit = await angkaBaru("Deposit", item.deposit ?? 0, 0, 10000000);
   }
 
   simpanData(db);
