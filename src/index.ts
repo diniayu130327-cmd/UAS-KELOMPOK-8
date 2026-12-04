@@ -1,267 +1,75 @@
-// Program Kasir Terpadu Kolam Renang
-// Seluruh modul digabung dalam satu file.
+// BAGIAN 2 - SEMUA READ (Zafira Ata Hayakana, branch: feat/read-semua)
+// Isi: menampilkan seluruh item per tipe, dan pencarian (kata kunci + filter tipe).
+// Bergantung pada: ./validasi-read (Bagian 1).
 
-// Modul Node dideklarasikan lokal agar compiler tidak memerlukan paket @types/node.
-declare const require: (namaModul: string) => any;
-declare const process: {
-  stdin: any;
-  stdout: any;
-  cwd: () => string;
-  exit: (kode?: number) => never;
-};
+import { DAFTAR_TIPE, validasiDatabase, validasiFilterTipe, validasiKataKunci } from "./validasi-read";
+import type { DatabaseBaca, FungsiTanya, FungsiTanyaAngka, ItemBaca } from "./validasi-read";
 
-const fs: any = require("fs");
-const path: any = require("path");
-const readline: any = require("readline");
-
-// ===== TIPE DATA =====
-type TipeItem = "tiket" | "sewa" | "kantin";
-type StatusSewa = "disewa" | "dikembalikan" | "rusak";
-
-interface Item {
-  id: string;
-  nama: string;
-  kategori: string;
-  tipe: TipeItem;
-  harga: number;
-  stok: number;
-  hargaAkhirPekan?: number; // khusus tiket
-  kuota?: number;           // khusus tiket (kuota harian)
-  deposit?: number;         // khusus sewa
-}
-
-interface ItemKeranjang {
-  idItem: string;
-  nama: string;
-  tipe: TipeItem;
-  kategori: string;
-  harga: number;
-  deposit: number;
-  jumlah: number;
-}
-
-interface Member {
-  id: string;
-  nama: string;
-  poin: number;
-}
-
-interface Transaksi {
-  id: string;
-  tanggal: string;
-  pembeli: string;
-  items: ItemKeranjang[];
-  subtotal: number;
-  namaPromo: string;
-  diskon: number;
-  deposit: number;
-  total: number;
-  uangBayar: number;
-  kembalian: number;
-  idMember?: string;
-}
-
-interface Sewa {
-  id: string;
-  idTransaksi: string;
-  pembeli: string;
-  idItem: string;
-  nama: string;
-  jumlah: number;
-  deposit: number;
-  batasKembali: string;
-  status: StatusSewa;
-  denda: number;
-  tanggalKembali?: string;
-}
-
-interface Database {
-  tanggalKuota: string;
-  items: Item[];
-  members: Member[];
-  transaksi: Transaksi[];
-  sewa: Sewa[];
-}
-
-// ===== FUNGSI BANTU =====
-function formatRupiah(angka: number): string {
+// ===== FUNGSI BANTU (dipakai juga oleh Bagian 3) =====
+export function formatRupiah(angka: number): string {
   return "Rp" + angka.toLocaleString("id-ID");
 }
 
-// Tanggal lokal dalam format YYYY-MM-DD.
-function tanggalLokal(waktu: Date = new Date()): string {
-  const bulan = String(waktu.getMonth() + 1).padStart(2, "0");
-  const hari = String(waktu.getDate()).padStart(2, "0");
-  return `${waktu.getFullYear()}-${bulan}-${hari}`;
-}
-
-function akhirPekan(waktu: Date = new Date()): boolean {
+export function akhirPekan(waktu: Date = new Date()): boolean {
   return waktu.getDay() === 0 || waktu.getDay() === 6;
 }
 
-// ===== INPUT PENGGUNA =====
-const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
-const barisMasuk = rl[Symbol.asyncIterator]();
-
-class InputBerakhir extends Error {}
-
-// Menerima satu baris input dari pengguna.
-async function tanya(pesan: string): Promise<string> {
-  rl.setPrompt(pesan);
-  rl.prompt();
-  const hasil = await barisMasuk.next();
-  if (hasil.done) throw new InputBerakhir();
-  return String(hasil.value).trim();
-}
-
-// Mengulang pertanyaan sampai teks tidak kosong.
-async function tanyaTeks(pesan: string): Promise<string> {
-  let teks = await tanya(pesan);
-  while (teks === "") {
-    console.log("Input tidak boleh kosong.");
-    teks = await tanya(pesan);
-  }
-  return teks;
-}
-
-// Mengulang pertanyaan sampai input berupa bilangan bulat dalam rentang.
-async function tanyaAngka(pesan: string, min: number, maks: number): Promise<number> {
-  let angka = 0;
-  let valid = false;
-
-  do {
-    const teks = await tanya(pesan);
-    angka = Number(teks);
-    valid = /^\d+$/.test(teks) && angka >= min && angka <= maks;
-    if (!valid) console.log(`Masukkan angka bulat ${min} sampai ${maks} (tanpa titik).`);
-  } while (!valid);
-
-  return angka;
-}
-
-async function tanyaYaTidak(pesan: string): Promise<boolean> {
-  while (true) {
-    const jawab = (await tanya(`${pesan} (y/n): `)).toLowerCase();
-    if (jawab === "y") return true;
-    if (jawab === "n") return false;
-    console.log("Jawab dengan y atau n.");
-  }
-}
-
-function tutupInput(): void {
-  rl.close();
-}
-
-// ===== DATA AWAL =====
-// Data awal. Menu kantin berasal dari versi UTS.
-const itemAwal: Item[] = [
-  { id: "T01", nama: "Tiket Dewasa", kategori: "Dewasa", tipe: "tiket", harga: 20000, hargaAkhirPekan: 25000, stok: 100, kuota: 100 },
-  { id: "T02", nama: "Tiket Anak", kategori: "Anak", tipe: "tiket", harga: 15000, hargaAkhirPekan: 20000, stok: 100, kuota: 100 },
-  { id: "S01", nama: "Ban Renang", kategori: "Perlengkapan", tipe: "sewa", harga: 10000, deposit: 20000, stok: 15 },
-  { id: "S02", nama: "Pelampung", kategori: "Perlengkapan", tipe: "sewa", harga: 10000, deposit: 20000, stok: 15 },
-  { id: "S03", nama: "Loker", kategori: "Loker", tipe: "sewa", harga: 5000, deposit: 20000, stok: 20 },
-  { id: "S04", nama: "Kacamata Renang", kategori: "Perlengkapan", tipe: "sewa", harga: 8000, deposit: 15000, stok: 10 },
-  { id: "K01", nama: "Mie Sempol", kategori: "Makanan", tipe: "kantin", harga: 5000, stok: 10 },
-  { id: "K02", nama: "Sosis", kategori: "Makanan", tipe: "kantin", harga: 5000, stok: 10 },
-  { id: "K03", nama: "Kentang Goreng", kategori: "Makanan", tipe: "kantin", harga: 8000, stok: 10 },
-  { id: "K04", nama: "Pop Mie", kategori: "Makanan", tipe: "kantin", harga: 8000, stok: 10 },
-  { id: "K05", nama: "Keripik", kategori: "Makanan", tipe: "kantin", harga: 5000, stok: 10 },
-  { id: "K06", nama: "Es Teh", kategori: "Minuman", tipe: "kantin", harga: 4000, stok: 15 },
-  { id: "K07", nama: "Air Mineral", kategori: "Minuman", tipe: "kantin", harga: 3000, stok: 20 },
-  { id: "K08", nama: "Es Marimas", kategori: "Minuman", tipe: "kantin", harga: 3000, stok: 15 }
-];
-
-function buatDataAwal(tanggal: string): Database {
-  return {
-    tanggalKuota: tanggal,
-    items: itemAwal,
-    members: [
-      { id: "M001", nama: "Budi", poin: 0 },
-      { id: "M002", nama: "Sari", poin: 0 }
-    ],
-    transaksi: [],
-    sewa: []
-  };
-}
-
-// ===== PENYIMPANAN DATA =====
-const LOKASI = path.join(process.cwd(), "data", "db.json");
-
-function muatData(): Database {
-  const hariIni = tanggalLokal();
-  if (!fs.existsSync(LOKASI)) return buatDataAwal(hariIni);
-
-  // Jika file rusak, JSON.parse gagal dan file lama tidak ditimpa.
-  const db: Database = JSON.parse(fs.readFileSync(LOKASI, "utf-8"));
-
-  // Kuota tiket diisi ulang saat berganti hari.
-  if (db.tanggalKuota !== hariIni) {
-    for (const item of db.items) {
-      if (item.tipe === "tiket") item.stok = item.kuota ?? item.stok;
-    }
-    db.tanggalKuota = hariIni;
-  }
-  return db;
-}
-
-function simpanData(db: Database): void {
-  fs.mkdirSync(path.dirname(LOKASI), { recursive: true });
-  fs.writeFileSync(LOKASI, JSON.stringify(db, null, 2));
-}
-
-// ===== INVENTARIS (Read, Search, Create, Update, Delete) =====
-const DAFTAR_TIPE: TipeItem[] = ["tiket", "sewa", "kantin"];
-
-function cariItem(db: Database, id: string): Item | undefined {
-  return db.items.find(item => item.id === id.toUpperCase());
-}
-
 // Harga tiket mengikuti hari biasa atau akhir pekan.
-function hargaBerlaku(item: Item): number {
+export function hargaBerlaku(item: ItemBaca): number {
   return item.tipe === "tiket" && akhirPekan() ? item.hargaAkhirPekan ?? item.harga : item.harga;
 }
 
-function cetakBaris(item: Item): void {
+export function cetakBaris(item: ItemBaca): void {
   const stok = item.stok > 0 ? `stok ${item.stok}` : "HABIS";
   console.log(`${item.id}  ${item.nama.padEnd(20)} ${formatRupiah(hargaBerlaku(item)).padStart(10)}  (${stok})`);
 }
 
-// READ: seluruh item dikelompokkan per tipe.
-function tampilkanItem(db: Database): void {
+// ===== READ: SEMUA ITEM, DIKELOMPOKKAN PER TIPE =====
+export function tampilkanItem(db: DatabaseBaca): void {
+  const cek = validasiDatabase(db);
+  if (!cek.valid) {
+    console.log(cek.pesan);
+    return;
+  }
+
   console.log(`\n=== DAFTAR ITEM (${akhirPekan() ? "Akhir Pekan" : "Hari Biasa"}) ===`);
   DAFTAR_TIPE.forEach(tipe => {
     console.log(`\n[${tipe.toUpperCase()}]`);
-    for (const item of db.items) {
-      if (item.tipe === tipe) cetakBaris(item);
-    }
+    const kelompok = db.items.filter(item => item.tipe === tipe);
+    if (kelompok.length === 0) console.log("(kosong)");
+    else kelompok.forEach(cetakBaris);
   });
 }
 
-// READ: detail berdasarkan ID.
-async function detailItem(db: Database): Promise<void> {
-  const item = cariItem(db, await tanyaTeks("ID item: "));
-  if (!item) {
-    console.log("Item tidak ditemukan.");
+// ===== READ: PENCARIAN (kata kunci nama + filter tipe) =====
+export async function pencarian(
+  db: DatabaseBaca,
+  tanya: FungsiTanya,
+  tanyaAngka: FungsiTanyaAngka
+): Promise<void> {
+  const cek = validasiDatabase(db);
+  if (!cek.valid) {
+    console.log(cek.pesan);
     return;
   }
-  console.log(`\nID       : ${item.id}`);
-  console.log(`Nama     : ${item.nama}`);
-  console.log(`Tipe     : ${item.tipe}`);
-  console.log(`Kategori : ${item.kategori}`);
-  console.log(`Harga    : ${formatRupiah(item.harga)}`);
-  if (item.tipe === "tiket") console.log(`Akhir pekan : ${formatRupiah(item.hargaAkhirPekan ?? item.harga)}`);
-  if (item.tipe === "sewa") console.log(`Deposit  : ${formatRupiah(item.deposit ?? 0)}`);
-  console.log(`Stok     : ${item.stok}`);
-}
 
-// SEARCH: kata kunci nama + filter tipe.
-async function pencarian(db: Database): Promise<void> {
-  const kunci = (await tanyaTeks("Kata kunci nama: ")).toLowerCase();
+  // Ulangi sampai kata kunci valid.
+  let kunci = "";
+  while (kunci === "") {
+    const hasil = validasiKataKunci(await tanya("Kata kunci nama: "));
+    if (hasil.valid) kunci = hasil.nilai.toLowerCase();
+    else console.log(hasil.pesan);
+  }
+
   console.log("Filter tipe: 0. Semua  1. Tiket  2. Sewa  3. Kantin");
-  const pilih = await tanyaAngka("Pilih filter: ", 0, 3);
+  const filter = validasiFilterTipe(await tanyaAngka("Pilih filter: ", 0, DAFTAR_TIPE.length));
+  if (!filter.valid) {
+    console.log(filter.pesan);
+    return;
+  }
 
   const hasil = db.items.filter(item =>
-    item.nama.toLowerCase().includes(kunci) && (pilih === 0 || item.tipe === DAFTAR_TIPE[pilih - 1])
+    item.nama.toLowerCase().includes(kunci) && (filter.nilai === "semua" || item.tipe === filter.nilai)
   );
 
   if (hasil.length === 0) console.log("Item tidak ditemukan.");
