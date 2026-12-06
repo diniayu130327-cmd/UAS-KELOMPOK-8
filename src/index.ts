@@ -245,16 +245,22 @@ async function detailItem(db: Database): Promise<void> {
   console.log(`Stok     : ${item.stok}`);
 }
 
-// SEARCH: kata kunci ID/nama/kategori + filter tipe.
+// SEARCH: kata kunci opsional pada ID, nama, atau kategori + filter tipe.
 async function pencarian(db: Database): Promise<void> {
-  const kunci = (await tanya("Kata kunci ID/nama/kategori (kosongkan untuk semua): ")).toLowerCase();
+  const kunci = (await tanya(
+    "Kata kunci ID/nama/kategori (kosongkan untuk semua): "
+  )).toLowerCase();
   console.log("Filter tipe: 0. Semua  1. Tiket  2. Sewa  3. Kantin");
   const pilih = await tanyaAngka("Pilih filter: ", 0, 3);
 
   const hasil = db.items.filter(item => {
     const cocokKataKunci = kunci === "" ||
-      [item.id, item.nama, item.kategori].some(teks => teks.toLowerCase().includes(kunci));
-    const cocokTipe = pilih === 0 || item.tipe === DAFTAR_TIPE[pilih - 1];
+      [item.id, item.nama, item.kategori]
+        .some(teks => teks.toLowerCase().includes(kunci));
+
+    const cocokTipe =
+      pilih === 0 || item.tipe === DAFTAR_TIPE[pilih - 1];
+
     return cocokKataKunci && cocokTipe;
   });
 
