@@ -176,12 +176,17 @@ async function detailItem(db) {
         console.log(`Deposit  : ${formatRupiah(item.deposit ?? 0)}`);
     console.log(`Stok     : ${item.stok}`);
 }
-// SEARCH: kata kunci nama + filter tipe.
+// SEARCH: kata kunci ID/nama/kategori + filter tipe.
 async function pencarian(db) {
-    const kunci = (await tanyaTeks("Kata kunci nama: ")).toLowerCase();
+    const kunci = (await tanya("Kata kunci ID/nama/kategori (kosongkan untuk semua): ")).toLowerCase();
     console.log("Filter tipe: 0. Semua  1. Tiket  2. Sewa  3. Kantin");
     const pilih = await tanyaAngka("Pilih filter: ", 0, 3);
-    const hasil = db.items.filter(item => item.nama.toLowerCase().includes(kunci) && (pilih === 0 || item.tipe === DAFTAR_TIPE[pilih - 1]));
+    const hasil = db.items.filter(item => {
+        const cocokKataKunci = kunci === "" ||
+            [item.id, item.nama, item.kategori].some(teks => teks.toLowerCase().includes(kunci));
+        const cocokTipe = pilih === 0 || item.tipe === DAFTAR_TIPE[pilih - 1];
+        return cocokKataKunci && cocokTipe;
+    });
     if (hasil.length === 0)
         console.log("Item tidak ditemukan.");
     else
