@@ -1,5 +1,13 @@
 # Proyek Kelompok
 
+## Menjalankan Program
+
+```powershell
+npm install
+npm run build
+npm start
+```
+
 Repositori ini berisi proyek kelompok yang dikerjakan secara kolaboratif menggunakan GitHub (branch dan Pull Request). Berikut adalah daftar anggota tim beserta kontribusi masing-masing.
 
 ## Anggota Tim & Pembagian Tugas
