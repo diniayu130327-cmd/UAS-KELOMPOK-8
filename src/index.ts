@@ -1,4 +1,4 @@
-﻿// Program Kasir Terpadu Kolam Renang
+// Program Kasir Terpadu Kolam Renang
 // Seluruh modul digabung dalam satu file.
 
 const fs = require("fs");
@@ -182,6 +182,7 @@ function muatData(): Database {
   const hariIni = tanggalLokal();
   if (!fs.existsSync(LOKASI)) return buatDataAwal(hariIni);
 
+  // Jika file rusak, file lama dipindah ke .rusak (tidak ditimpa) lalu data awal dibuat.
   let db: Database;
   try {
     db = JSON.parse(fs.readFileSync(LOKASI, "utf-8")) as Database;
@@ -258,16 +259,22 @@ async function detailItem(db: Database): Promise<void> {
   console.log(`Stok     : ${item.stok}`);
 }
 
-// SEARCH: kata kunci ID/nama/kategori + filter tipe.
+// SEARCH: kata kunci opsional pada ID, nama, atau kategori + filter tipe.
 async function pencarian(db: Database): Promise<void> {
-  const kunci = (await tanya("Kata kunci ID/nama/kategori (kosongkan untuk semua): ")).toLowerCase();
+  const kunci = (await tanya(
+    "Kata kunci ID/nama/kategori (kosongkan untuk semua): "
+  )).toLowerCase();
   console.log("Filter tipe: 0. Semua  1. Tiket  2. Sewa  3. Kantin");
   const pilih = await tanyaAngka("Pilih filter: ", 0, 3);
 
   const hasil = db.items.filter(item => {
     const cocokKataKunci = kunci === "" ||
-      [item.id, item.nama, item.kategori].some(teks => teks.toLowerCase().includes(kunci));
-    const cocokTipe = pilih === 0 || item.tipe === DAFTAR_TIPE[pilih - 1];
+      [item.id, item.nama, item.kategori]
+        .some(teks => teks.toLowerCase().includes(kunci));
+
+    const cocokTipe =
+      pilih === 0 || item.tipe === DAFTAR_TIPE[pilih - 1];
+
     return cocokKataKunci && cocokTipe;
   });
 
@@ -769,10 +776,3 @@ main()
     if (!(error instanceof InputBerakhir)) console.error("Terjadi kesalahan:", error);
   })
   .finally(tutupInput);
-const kunci = (await tanya(
-  "Kata kunci ID/nama/kategori (kosongkan untuk semua): "
-)).toLowerCase();
-
-const cocokKataKunci = kunci === "" ||
-  [item.id, item.nama, item.kategori]
-    .some(teks => teks.toLowerCase().includes(kunci));
