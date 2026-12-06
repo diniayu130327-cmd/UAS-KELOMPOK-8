@@ -182,8 +182,22 @@ function muatData(): Database {
   const hariIni = tanggalLokal();
   if (!fs.existsSync(LOKASI)) return buatDataAwal(hariIni);
 
-  // Jika file rusak, JSON.parse gagal dan file lama tidak ditimpa.
-  const db: Database = JSON.parse(fs.readFileSync(LOKASI, "utf-8"));
+  // Jika file rusak, file lama dipindah ke .rusak (tidak ditimpa) lalu data awal dibuat.
+  let db: Database;
+  try {
+    db = JSON.parse(fs.readFileSync(LOKASI, "utf-8")) as Database;
+    if (!Array.isArray(db.items) || !Array.isArray(db.members)
+      || !Array.isArray(db.transaksi) || !Array.isArray(db.sewa)
+      || typeof db.tanggalKuota !== "string") {
+      throw new Error("Struktur data tidak valid");
+    }
+  } catch (error) {
+    const lokasiCadangan = `${LOKASI}.rusak`;
+    if (fs.existsSync(lokasiCadangan)) fs.unlinkSync(lokasiCadangan);
+    fs.renameSync(LOKASI, lokasiCadangan);
+    console.log(`Data lama rusak dan disimpan sebagai ${lokasiCadangan}.`);
+    return buatDataAwal(hariIni);
+  }
 
   // Kuota tiket diisi ulang saat berganti hari.
   if (db.tanggalKuota !== hariIni) {
